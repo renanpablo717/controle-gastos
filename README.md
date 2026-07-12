@@ -142,6 +142,6 @@ Categorias disponíveis: `CASA`, `ALIMENTACAO`, `TRANSPORTE`, `LAZER`, `SAUDE`, 
 - [ ] Deploy em EC2 (AWS) com Nginx e systemd
 - [ ] CI/CD com GitHub Actions (após ter testes automatizados)
 
-## 👤 Autor
+## 👤 Renan Costa
 
 Desenvolvido como projeto de estudo, aplicando conceitos de API REST, banco de dados relacional e integração fullstack.
