@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8">
+  <title>Controle de Gastos</title>
+  <style>
+    body { font-family: Arial, sans-serif; max-width: 650px; margin: 40px auto; }
+    input, select { display: block; margin: 8px 0; padding: 6px; width: 100%; box-sizing: border-box; }
+    button { padding: 8px 16px; margin-top: 8px; cursor: pointer; }
+    ul { list-style: none; padding: 0; }
+    li { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #ccc; padding: 8px 0; }
+    .item-texto { flex: 1; }
+    .item-acoes button { margin-left: 6px; margin-top: 0; padding: 4px 10px; }
+    .btn-editar { background: #e0e0e0; border: 1px solid #999; }
+    .btn-deletar { background: #f5c2c2; border: 1px solid #c33; }
+    .filtro { margin-top: 24px; }
+    #form-gasto[data-editando="true"] { border: 2px solid #4a90d9; padding: 12px; border-radius: 4px; }
+  </style>
+</head>
+<body>
+  <h1>Controle de Gastos</h1>
+
+  <form id="form-gasto">
+    <input type="hidden" id="gasto-id">
+    <input type="text" id="descricao" placeholder="Descrição" required>
+    <input type="number" id="valor" placeholder="Valor" step="0.01" required>
+    <select id="categoria" required>
+      <option value="">Selecione a categoria</option>
+      <option value="CASA">Casa</option>
+      <option value="ALIMENTACAO">Alimentação</option>
+      <option value="TRANSPORTE">Transporte</option>
+      <option value="LAZER">Lazer</option>
+      <option value="SAUDE">Saúde</option>
+      <option value="OUTROS">Outros</option>
+    </select>
+    <input type="date" id="data" required>
+    <button type="submit" id="btn-submit">Adicionar</button>
+    <button type="button" id="btn-cancelar" style="display:none;">Cancelar edição</button>
+  </form>
+
+  <div class="filtro">
+    <label for="filtro-categoria">Filtrar por categoria:</label>
+    <select id="filtro-categoria">
+      <option value="">Todas as categorias</option>
+      <option value="CASA">Casa</option>
+      <option value="ALIMENTACAO">Alimentação</option>
+      <option value="TRANSPORTE">Transporte</option>
+      <option value="LAZER">Lazer</option>
+      <option value="SAUDE">Saúde</option>
+      <option value="OUTROS">Outros</option>
+    </select>
+  </div>
+
+  <h2>Gastos cadastrados</h2>
+  <ul id="lista-gastos"></ul>
+
+  <script>
+    const API_URL = "http://localhost:8000/gastos";
+
+    const form = document.getElementById("form-gasto");
+    const btnSubmit = document.getElementById("btn-submit");
+    const btnCancelar = document.getElementById("btn-cancelar");
+
+    async function carregarGastos() {
+      const categoria = document.getElementById("filtro-categoria").value;
+      const url = categoria ? `${API_URL}?categoria=${encodeURIComponent(categoria)}` : API_URL;
+
+      const resp = await fetch(url);
+      const gastos = await resp.json();
+
+      const lista = document.getElementById("lista-gastos");
+      lista.innerHTML = "";
+
+      if (gastos.length === 0) {
+        lista.innerHTML = "<li>Nenhum gasto encontrado.</li>";
+        return;
+      }
+
+      gastos.forEach(g => {
+        const item = document.createElement("li");
+
+        const texto = document.createElement("span");
+        texto.className = "item-texto";
+        texto.textContent = `${g.data} - ${g.descricao} (${g.categoria}): R$ ${g.valor.toFixed(2)}`;
+
+        const acoes = document.createElement("span");
+        acoes.className = "item-acoes";
+
+        const btnEditar = document.createElement("button");
+        btnEditar.textContent = "Editar";
+        btnEditar.className = "btn-editar";
+        btnEditar.addEventListener("click", () => preencherFormParaEdicao(g));
+
+        const btnDeletar = document.createElement("button");
+        btnDeletar.textContent = "Excluir";
+        btnDeletar.className = "btn-deletar";
+        btnDeletar.addEventListener("click", () => deletarGasto(g.id));
+
+        acoes.appendChild(btnEditar);
+        acoes.appendChild(btnDeletar);
+
+        item.appendChild(texto);
+        item.appendChild(acoes);
+        lista.appendChild(item);
+      });
+    }
+
+    function preencherFormParaEdicao(gasto) {
+      document.getElementById("gasto-id").value = gasto.id;
+      document.getElementById("descricao").value = gasto.descricao;
+      document.getElementById("valor").value = gasto.valor;
+      document.getElementById("categoria").value = gasto.categoria;
+      document.getElementById("data").value = gasto.data;
+
+      form.dataset.editando = "true";
+      btnSubmit.textContent = "Salvar alterações";
+      btnCancelar.style.display = "inline-block";
+
+      form.scrollIntoView({ behavior: "smooth" });
+    }
+
+    function resetarForm() {
+      form.reset();
+      document.getElementById("gasto-id").value = "";
+      form.dataset.editando = "false";
+      btnSubmit.textContent = "Adicionar";
+      btnCancelar.style.display = "none";
+    }
+
+    btnCancelar.addEventListener("click", resetarForm);
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+
+      const id = document.getElementById("gasto-id").value;
+      const dadosGasto = {
+        descricao: document.getElementById("descricao").value,
+        valor: parseFloat(document.getElementById("valor").value),
+        categoria: document.getElementById("categoria").value,
+        data: document.getElementById("data").value,
+      };
+
+      if (id) {
+        // Edição — PUT
+        await fetch(`${API_URL}/${id}`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(dadosGasto),
+        });
+      } else {
+        // Criação — POST
+        await fetch(API_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(dadosGasto),
+        });
+      }
+
+      resetarForm();
+      carregarGastos();
+    });
+
+    async function deletarGasto(id) {
+      const confirmar = confirm("Tem certeza que deseja excluir esse gasto?");
+      if (!confirmar) return;
+
+      await fetch(`${API_URL}/${id}`, { method: "DELETE" });
+      carregarGastos();
+    }
+
+    document.getElementById("filtro-categoria").addEventListener("change", carregarGastos);
+
+    carregarGastos();
+  </script>
+</body>
+</html>
