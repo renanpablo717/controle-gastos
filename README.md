@@ -40,6 +40,7 @@ controle-gastos/
 - [x] Atualizar um gasto existente (via API e via interface web)
 - [x] Remover um gasto (via API e via interface web)
 - [x] Interface web com atualização automática da lista após cada ação
+- [x] Interface web com mensagens de sucesso e erro para cadastro, atualização e exclusão
 - [x] Documentação automática da API via Swagger UI
 
 ## 🔧 Como executar o projeto
@@ -98,6 +99,8 @@ uvicorn app.main:app --reload
 
 A API estará disponível em `http://localhost:8000`.
 
+O arquivo `.env` define o PostgreSQL usado pela API através da variável `DATABASE_URL`. Com a configuração local de exemplo acima, os gastos serão gravados no banco `controle_gastos` da instância local do PostgreSQL.
+
 ### 6. Acesse a documentação interativa
 
 ```
@@ -106,7 +109,9 @@ http://localhost:8000/docs
 
 ### 7. Acesse a interface web
 
-Abra o arquivo `frontend/index.html` diretamente no navegador (com a API em execução em paralelo).
+Com a API em execução, abra o arquivo `frontend/index.html` diretamente no navegador. Atualmente, a interface envia as requisições para `http://127.0.0.1:8000/gastos/`; portanto, ela usa a API local e o banco configurado no `.env`, não um servidor externo. Para usar outra instalação da API, atualize a constante `API_URL` no arquivo `frontend/index.html` para o endereço dessa API.
+
+Após cadastrar um gasto, a interface mostra “Gasto incluído com sucesso.” quando a API confirma a operação. Também informa o resultado de atualizações e exclusões e exibe mensagens de erro caso uma requisição falhe.
 
 ## 📡 Endpoints da API
 
