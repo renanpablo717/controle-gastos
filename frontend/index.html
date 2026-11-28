@@ -15,6 +15,15 @@
     .btn-deletar { background: #f5c2c2; border: 1px solid #c33; }
     .filtro { margin-top: 24px; }
     #form-gasto[data-editando="true"] { border: 2px solid #4a90d9; padding: 12px; border-radius: 4px; }
+    #mensagem {
+      display: none;
+      margin: 16px 0;
+      padding: 10px 12px;
+      border-radius: 4px;
+      font-weight: bold;
+    }
+    #mensagem.sucesso { display: block; background: #d7f5df; border: 1px solid #2c7a44; color: #1f6134; }
+    #mensagem.erro { display: block; background: #f8d7da; border: 1px solid #a33; color: #842029; }
   </style>
 </head>
 <body>
@@ -51,22 +60,39 @@
     </select>
   </div>
 
+  <div id="mensagem" role="alert" aria-live="polite"></div>
+
   <h2>Gastos cadastrados</h2>
   <ul id="lista-gastos"></ul>
 
   <script>
-    const API_URL = "http://52.67.116.106/gastos";
+    const API_URL = "http://127.0.0.1:8000/gastos/";
 
     const form = document.getElementById("form-gasto");
     const btnSubmit = document.getElementById("btn-submit");
     const btnCancelar = document.getElementById("btn-cancelar");
+    const mensagem = document.getElementById("mensagem");
+
+    function mostrarMensagem(texto, tipo) {
+      mensagem.textContent = texto;
+      mensagem.className = tipo;
+    }
 
     async function carregarGastos() {
       const categoria = document.getElementById("filtro-categoria").value;
       const url = categoria ? `${API_URL}?categoria=${encodeURIComponent(categoria)}` : API_URL;
 
-      const resp = await fetch(url);
-      const gastos = await resp.json();
+      let gastos;
+      try {
+        const resp = await fetch(url);
+        if (!resp.ok) {
+          throw new Error("Não foi possível carregar os gastos.");
+        }
+        gastos = await resp.json();
+      } catch (erro) {
+        mostrarMensagem("Não foi possível conectar à API. Verifique se o servidor está em execução.", "erro");
+        return;
+      }
 
       const lista = document.getElementById("lista-gastos");
       lista.innerHTML = "";
@@ -132,40 +158,61 @@
     form.addEventListener("submit", async (e) => {
       e.preventDefault();
 
-      const id = document.getElementById("gasto-id").value;
-      const dadosGasto = {
-        descricao: document.getElementById("descricao").value,
-        valor: parseFloat(document.getElementById("valor").value),
-        categoria: document.getElementById("categoria").value,
-        data: document.getElementById("data").value,
-      };
+      try {
+        const id = document.getElementById("gasto-id").value;
+        const dadosGasto = {
+          descricao: document.getElementById("descricao").value,
+          valor: parseFloat(document.getElementById("valor").value),
+          categoria: document.getElementById("categoria").value,
+          data: document.getElementById("data").value,
+        };
 
-      if (id) {
-        // Edição — PUT
-        await fetch(`${API_URL}/${id}`, {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(dadosGasto),
-        });
-      } else {
-        // Criação — POST
-        await fetch(API_URL, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(dadosGasto),
-        });
+        if (id) {
+          // Edição — PUT
+          const resp = await fetch(`${API_URL}${id}`, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(dadosGasto),
+          });
+          if (!resp.ok) {
+            throw new Error("Não foi possível atualizar o gasto.");
+          }
+          mostrarMensagem("Gasto atualizado com sucesso.", "sucesso");
+        } else {
+          // Criação — POST
+          const resp = await fetch(API_URL, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(dadosGasto),
+          });
+          if (!resp.ok) {
+            const erro = await resp.json().catch(() => null);
+            throw new Error(erro?.detail || "Não foi possível incluir o gasto.");
+          }
+          mostrarMensagem("Gasto incluído com sucesso.", "sucesso");
+        }
+
+        resetarForm();
+        await carregarGastos();
+      } catch (erro) {
+        mostrarMensagem(erro.message || "Não foi possível concluir a operação.", "erro");
       }
-
-      resetarForm();
-      carregarGastos();
     });
 
     async function deletarGasto(id) {
       const confirmar = confirm("Tem certeza que deseja excluir esse gasto?");
       if (!confirmar) return;
 
-      await fetch(`${API_URL}/${id}`, { method: "DELETE" });
-      carregarGastos();
+      try {
+        const resp = await fetch(`${API_URL}${id}`, { method: "DELETE" });
+        if (!resp.ok) {
+          throw new Error("Não foi possível excluir o gasto.");
+        }
+        mostrarMensagem("Gasto excluído com sucesso.", "sucesso");
+        await carregarGastos();
+      } catch (erro) {
+        mostrarMensagem(erro.message || "Não foi possível excluir o gasto.", "erro");
+      }
     }
 
     document.getElementById("filtro-categoria").addEventListener("change", carregarGastos);
