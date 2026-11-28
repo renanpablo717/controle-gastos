@@ -23,8 +23,7 @@ controle-gastos/
 │   ├── crud.py             # funções de acesso ao banco de dados
 │   └── routers/
 │       └── gastos.py       # rotas da API relacionadas a gastos
-├── frontend/
-│   └── index.html          # interface web para consumo da API
+├── index.html              # interface web para consumo da API
 ├── .env                     # variáveis de ambiente (não versionado)
 ├── .gitignore
 ├── requirements.txt
@@ -110,7 +109,9 @@ http://localhost:8000/docs
 
 ### 7. Acesse a interface web
 
-Com a API em execução, abra o arquivo `frontend/index.html` diretamente no navegador. A interface usa Bootstrap 5 via CDN, então é necessária conexão à internet para carregar os estilos. Atualmente, ela envia as requisições para `http://127.0.0.1:8000/gastos/`; portanto, usa a API local e o banco configurado no `.env`, não um servidor externo. Para usar outra instalação da API, atualize a constante `API_URL` no arquivo `frontend/index.html` para o endereço dessa API.
+Com a API em execução, abra o arquivo `index.html` na raiz do projeto diretamente no navegador. A interface usa Bootstrap 5 via CDN, então é necessária conexão à internet para carregar os estilos. Atualmente, ela envia as requisições para `http://127.0.0.1:8000/gastos/`; portanto, usa a API local e o banco configurado no `.env`, não um servidor externo. Para usar outra instalação da API, atualize a constante `API_URL` no arquivo `index.html` para o endereço dessa API.
+
+Como o `index.html` está na raiz, ele também pode ser usado como página inicial do GitHub Pages quando a publicação estiver configurada para a raiz do repositório. A interface será exibida online, mas as operações de dados dependem de uma API acessível pelo navegador; o endereço local atual não serve aos visitantes do site.
 
 Após cadastrar um gasto, a interface mostra “Gasto incluído com sucesso.” quando a API confirma a operação. Também informa o resultado de atualizações e exclusões e exibe mensagens de erro caso uma requisição falhe.
 
